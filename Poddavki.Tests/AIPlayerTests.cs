@@ -1,4 +1,5 @@
-﻿using Microsoft.VisualStudio.TestTools.UnitTesting;
+
+using Microsoft.VisualStudio.TestTools.UnitTesting;
 using Poddavki.Core;
 using Poddavki.AI;
 
@@ -28,7 +29,6 @@ namespace Poddavki.Tests
                 board.Cells[move.ToX, move.ToY]);
         }
 
-
         [TestMethod]
         public void GetBestMove_WhenCaptureAvailable_ShouldChooseCapture()
         {
@@ -56,6 +56,7 @@ namespace Poddavki.Tests
             Assert.AreEqual(3, move.ToY);
             Assert.AreEqual(1, move.Captured.Count);
         }
+
         [TestMethod]
         public void GetBestMove_WhenNoLegalMoves_ReturnsNull()
         {
@@ -96,6 +97,45 @@ namespace Poddavki.Tests
             Assert.AreEqual(3, move.Path.Count);
             Assert.AreEqual(6, move.ToX);
             Assert.AreEqual(5, move.ToY);
+        }
+
+        public TestContext TestContext { get; set; }
+
+        [TestMethod]
+        public void MeasureSearchPerformance()
+        {
+            GameBoard board = new GameBoard();
+            board.Cells[5, 0] = PieceType.Empty;
+            board.Cells[4, 1] = PieceType.WhiteMan;
+
+            AIPlayer ai = new AIPlayer();
+            int[] depths = { 2, 3, 5 };
+
+            foreach (int depth in depths)
+            {
+                ai.GetBestMove(board, depth);
+
+                double total = 0;
+                double max = 0;
+
+                for (int i = 0; i < 10; i++)
+                {
+                    var timer = System.Diagnostics.Stopwatch.StartNew();
+                    AIMove move = ai.GetBestMove(board, depth);
+                    timer.Stop();
+
+                    Assert.IsNotNull(move);
+
+                    double elapsed = timer.Elapsed.TotalMilliseconds;
+                    total += elapsed;
+                    max = System.Math.Max(max, elapsed);
+                }
+
+                TestContext.WriteLine(
+                    $"Глубина: {depth}; " +
+                    $"Среднее: {total / 10:F3} мс; " +
+                    $"Максимум: {max:F3} мс");
+            }
         }
     }
 }
